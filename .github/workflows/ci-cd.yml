@@ -16,7 +16,7 @@ env:
 
 jobs:
   build-test-sast:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -33,7 +33,7 @@ jobs:
 
   docker-build-push:
     needs: build-test-sast
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
       - name: Login en GHCR
@@ -60,7 +60,7 @@ jobs:
 
   terraform-check:
     needs: build-test-sast
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
       - uses: hashicorp/setup-terraform@v3
