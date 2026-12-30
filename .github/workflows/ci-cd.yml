@@ -1,11 +1,11 @@
-﻿name: CI/CD Pipeline PF
+name: CI/CD Pipeline PF
 
 on:
   push:
     branches: [ "main" ]
   pull_request:
     branches: [ "main" ]
-    workflow_dispatch:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -76,12 +76,13 @@ jobs:
 
   deploy-and-dast:
     needs: [ docker-build-push, terraform-check ]
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: [self-hosted, Windows, X64]
     steps:
       - uses: actions/checkout@v4
       - uses: helm/kind-action@v1.10.0
       - name: Aplicar Terraform y manifiestos Kubernetes
+        shell: bash
         run: |
           cd terraform
           terraform init
@@ -90,9 +91,8 @@ jobs:
           kubectl apply -f k8s/
           kubectl rollout status deployment/api-devops-pf -n pf-app --timeout=120s
       - name: DAST basico con OWASP ZAP
+        shell: bash
         run: |
           kubectl port-forward svc/api-devops-pf-svc 8080:80 -n pf-app &
           sleep 5
           docker run --network="host" -t ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://127.0.0.1:8080 || true
-
-
