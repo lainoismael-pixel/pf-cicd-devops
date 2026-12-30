@@ -16,7 +16,7 @@ env:
 
 jobs:
   build-test-sast:
-    runs-on: ubuntu-22.04
+    runs-on: self-hosted
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -33,7 +33,7 @@ jobs:
 
   docker-build-push:
     needs: build-test-sast
-    runs-on: ubuntu-22.04
+    runs-on: self-hosted
     steps:
       - uses: actions/checkout@v4
       - name: Login en GHCR
@@ -60,7 +60,7 @@ jobs:
 
   terraform-check:
     needs: build-test-sast
-    runs-on: ubuntu-22.04
+    runs-on: self-hosted
     steps:
       - uses: actions/checkout@v4
       - uses: hashicorp/setup-terraform@v3
@@ -76,7 +76,7 @@ jobs:
   deploy-and-dast:
     needs: [ docker-build-push, terraform-check ]
     if: github.event_name == 'push'
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     steps:
       - uses: actions/checkout@v4
       - uses: helm/kind-action@v1.10.0
@@ -93,3 +93,4 @@ jobs:
           kubectl port-forward svc/api-devops-pf-svc 8080:80 -n pf-app &
           sleep 5
           docker run --network="host" -t ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://127.0.0.1:8080 || true
+
