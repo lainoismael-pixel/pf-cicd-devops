@@ -1,0 +1,25 @@
+﻿{
+  "title": "API DevOps PF - Resumen",
+  "panels": [
+    {
+      "title": "Total Requests por Endpoint",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "rate(app_requests_total[1m])",
+          "legendFormat": "{{endpoint}}"
+        }
+      ]
+    },
+    {
+      "title": "Uso de CPU por Pod",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "sum(rate(container_cpu_usage_seconds_total{namespace=\"pf-app\"}[2m])) by (pod)",
+          "legendFormat": "{{pod}}"
+        }
+      ]
+    }
+  ]
+}
