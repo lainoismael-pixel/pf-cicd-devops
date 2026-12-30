@@ -17,7 +17,7 @@ env:
 
 jobs:
   build-test-sast:
-    runs-on: [self-hosted, Windows, X64]
+    runs-on: [self-hosted, pf-win]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
