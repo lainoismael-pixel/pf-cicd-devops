@@ -60,11 +60,7 @@ jobs:
           exit-code: "0"
           severity: HIGH,CRITICAL
 
-        shell: powershell
-        run:
-          C:\bin\trivy.exe image --format table --exit-code 0 --severity HIGH,CRITICAL "${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}"
-
-
+       
   terraform-check:
     needs: build-test-sast
     runs-on: [self-hosted, Windows, X64]
