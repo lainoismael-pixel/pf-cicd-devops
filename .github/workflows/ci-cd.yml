@@ -1,48 +1,110 @@
-Determining the checkout info
-/usr/bin/git sparse-checkout disable
-/usr/bin/git config --local --unset-all extensions.worktreeConfig
-Checking out the ref
-/usr/bin/git log -1 --format=%H
-11b527f695bafa72b18804c6c5b1a02f62b6a082
-43s
-Run helm/kind-action@v1.10.0
-Installing kind...
-/opt/hostedtoolcache/kind/v0.22.0/amd64/kind/bin ~/work/pf-cicd-devops/pf-cicd-devops
-kind-linux-amd64: OK
-~/work/pf-cicd-devops/pf-cicd-devops
-Adding kind directory to PATH...
-Installing kubectl...
-Adding kubectl directory to PATH...
-kind v0.22.0 go1.20.13 linux/amd64
-Client Version: v1.29.3
-Kustomize Version: v5.0.4-0.20230601165947-6ce0bf390ce3
-Creating kind cluster...
-Creating cluster "chart-testing" ...
- • Ensuring node image (kindest/node:v1.29.2) 🖼  ...
- ✓ Ensuring node image (kindest/node:v1.29.2) 🖼
- • Preparing nodes 📦   ...
- ✓ Preparing nodes 📦 
- • Writing configuration 📜  ...
- ✓ Writing configuration 📜
- • Starting control-plane 🕹️  ...
- ✓ Starting control-plane 🕹️
- • Installing CNI 🔌  ...
- ✓ Installing CNI 🔌
- • Installing StorageClass 💾  ...
- ✓ Installing StorageClass 💾
- • Waiting ≤ 1m0s for control-plane = Ready ⏳  ...
- ✓ Waiting ≤ 1m0s for control-plane = Ready ⏳
- • Ready after 15s 💚
-Set kubectl context to "kind-chart-testing"
-You can now use your cluster with:
+name: CI/CD Pipeline PF
 
-kubectl cluster-info --context kind-chart-testing
+'on':
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
 
-Have a question, bug, or feature request? Let us know! https://kind.sigs.k8s.io/#community 🙂
-0s
-Run cd terraform
-/home/runner/work/_temp/8fe28543-4da8-4b6f-9c48-4507c7eab2ec.sh: line 2: terraform: command not found
-Error: Process completed with exit code 127.
-0s
-1s
-0s
+permissions:
+  contents: read
+  packages: write
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}/api-devops-pf
+
+jobs:
+  build-test-sast:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Tests
+        working-directory: ./app
+        run: |
+          python -m pip install -r requirements.txt
+          python -m pip install pytest bandit
+          python -m pytest -v
+      - name: SAST Bandit
+        working-directory: ./app
+        run: bandit -r app.py -ll
+
+  docker-build-push:
+    needs: build-test-sast
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Login GHCR
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build Docker
+        uses: docker/build-push-action@v6
+        with:
+          context: ./app
+          push: ${{ github.event_name != 'pull_request' }}
+          load: ${{ github.event_name == 'pull_request' }}
+          tags: |
+            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
+            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
+      - name: Trivy scan
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
+          format: table
+          exit-code: '1'
+          ignore-unfixed: true
+          vuln-type: os,library
+          severity: CRITICAL,HIGH
+
+  terraform-check:
+    needs: build-test-sast
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.5
+      - name: Terraform validate
+        working-directory: ./terraform
+        run: |
+          terraform fmt -check -recursive
+          terraform init -backend=false
+          terraform validate
+
+  deploy-and-dast:
+    needs: [docker-build-push, terraform-check]
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.5
+      - name: Verificar Terraform
+        run: terraform version
+      - name: Crear cluster Kind
+        uses: helm/kind-action@v1.10.0
+      - name: Aplicar Terraform
+        working-directory: ./terraform
+        run: |
+          terraform init
+          terraform apply -auto-approve -var="kubeconfig_path=${HOME}/.kube/config"
+      - name: Aplicar manifiestos Kubernetes
+        run: |
+          kubectl apply -f k8s/
+          kubectl rollout status deployment/api-devops-pf -n pf-app --timeout=120s
+      - name: DAST OWASP ZAP
+        shell: bash
+        run: |
+          kubectl port-forward svc/api-devops-pf-svc 8080:80 -n pf-app &
+          sleep 5
+          docker run --network=host -t ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://127.0.0.1:8080
