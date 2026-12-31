@@ -52,18 +52,18 @@ jobs:
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
       - name: Escaneo de vulnerabilidades (Trivy)
-HEAD
-uses: aquasecurity/trivy-action@master
-with:
+ HEAD
+  uses: aquasecurity/trivy-action@master
+        with:
           image-ref: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
           format: table
           exit-code: "0"
           severity: HIGH,CRITICAL
-=======
+
         shell: powershell
         run:
           C:\bin\trivy.exe image --format table --exit-code 0 --severity HIGH,CRITICAL "${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}"
->>>>>>> a0cbf0b (fix(ci): run trivy CLI from C:\bin instead of trivy-action)
+ a0cbf0b (fix(ci): run trivy CLI from C:\bin instead of trivy-action)
 
   terraform-check:
     needs: build-test-sast
