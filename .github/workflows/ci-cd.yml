@@ -100,8 +100,24 @@ jobs:
           terraform apply -auto-approve -var="kubeconfig_path=${HOME}/.kube/config"
       - name: Aplicar manifiestos Kubernetes
         run: |
+          kubectl create namespace pf-app --dry-run=client -o yaml | kubectl apply -f -
+          kubectl create secret docker-registry ghcr-secret \
+            --namespace pf-app \
+            --docker-server=ghcr.io \
+            --docker-username="${{ github.actor }}" \
+            --docker-password="${{ secrets.GITHUB_TOKEN }}" \
+            --dry-run=client -o yaml | kubectl apply -f -
           kubectl apply -f k8s/
-          kubectl rollout status deployment/api-devops-pf -n pf-app --timeout=120s
+          kubectl set image deployment/api-devops-pf api="${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}" -n pf-app
+          kubectl scale deployment/api-devops-pf --replicas=2 -n pf-app
+          kubectl rollout status deployment/api-devops-pf -n pf-app --timeout=180s
+      - name: Diagnostico Kubernetes si falla rollout
+        if: failure()
+        shell: bash
+        run: |
+          kubectl get all,events -n pf-app
+          kubectl describe pods -n pf-app
+          kubectl logs -n pf-app -l app=api-devops-pf --tail=80 || true
       - name: DAST OWASP ZAP
         shell: bash
         run: |
