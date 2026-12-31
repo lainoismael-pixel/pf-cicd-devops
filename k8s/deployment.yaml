@@ -19,6 +19,8 @@ spec:
         prometheus.io/path: "/metrics"
         prometheus.io/port: "5000"
     spec:
+      imagePullSecrets:
+        - name: ghcr-secret
       containers:
         - name: api
           image: api-devops-pf:1.0.0
@@ -47,3 +49,4 @@ spec:
               port: 5000
             initialDelaySeconds: 10
             periodSeconds: 15
+
