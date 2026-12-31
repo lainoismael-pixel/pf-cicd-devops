@@ -63,7 +63,7 @@ jobs:
        
   terraform-check:
     needs: build-test-sast
-    runs-on: [self-hosted, Windows, X64]
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: hashicorp/setup-terraform@v3
