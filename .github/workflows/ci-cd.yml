@@ -63,7 +63,7 @@ jobs:
         shell: powershell
         run:
           C:\bin\trivy.exe image --format table --exit-code 0 --severity HIGH,CRITICAL "${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}"
- a0cbf0b (fix(ci): run trivy CLI from C:\bin instead of trivy-action)
+
 
   terraform-check:
     needs: build-test-sast
