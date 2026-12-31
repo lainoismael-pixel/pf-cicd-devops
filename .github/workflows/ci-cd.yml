@@ -52,9 +52,9 @@ jobs:
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
       - name: Escaneo de vulnerabilidades (Trivy)
-    shell: powershell
-    run: |
-      C:\bin\trivy.exe image --format table --exit-code 0 --severity HIGH,CRITICAL "${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}"
+        shell: powershell
+        run: |
+          C:\bin\trivy.exe image --format table --exit-code 0 --severity HIGH,CRITICAL "${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}"
           image-ref: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
           format: table
           exit-code: "0"
