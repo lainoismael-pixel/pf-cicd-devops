@@ -1,4 +1,4 @@
-﻿variable "kubeconfig_path" {
+variable "kubeconfig_path" {
   type    = string
   default = "~/.kube/config"
 }

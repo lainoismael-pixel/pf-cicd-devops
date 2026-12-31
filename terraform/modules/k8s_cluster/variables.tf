@@ -1,4 +1,4 @@
-﻿variable "namespace" {
+variable "namespace" {
   type        = string
   description = "Namespace donde se despliega la app"
 }

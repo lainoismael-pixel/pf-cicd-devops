@@ -1,4 +1,4 @@
-﻿resource "kubernetes_namespace" "app_ns" {
+resource "kubernetes_namespace" "app_ns" {
   metadata {
     name = var.namespace
     labels = {
